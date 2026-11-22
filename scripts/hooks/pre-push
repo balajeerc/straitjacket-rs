@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# The slow half, too heavy for every commit: secret scan, two vulnerability
+# scans, a release build and mutation testing.
+set -euo pipefail
+
+just scan:secrets
+just check:vulnerabilities
+just scan:osv
+just build
+just test:mutation

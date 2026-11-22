@@ -1,0 +1,23 @@
+# The tools this project runs that are not cargo subcommands, pinned in one
+# place. The Rust compiler itself is pinned by rust-toolchain.toml (rustup).
+#
+# Bump a version deliberately: check its release date (the 30-day maturity
+# window applies to binaries too), then run `mise lock` so mise.lock records the
+# checksum. Never fetch `latest`, and never pipe a download into a shell.
+
+[tools]
+just = "1.42.0"      # the task runner (casey/just)
+gitleaks = "8.27.0"  # secret scan (gitleaks/gitleaks)
+osv-scanner = "2.0.0" # vulnerability + malicious-package scan (google/osv-scanner)
+
+# Cargo subcommands the gate needs. Install with `cargo install --locked`, or
+# enable the `cargo:` backend here once you want mise to own them too.
+#
+# [tools]
+# "cargo:cargo-deny" = "0.16.0"
+# "cargo:cargo-llvm-cov" = "0.6.0"
+# "cargo:cargo-mutants" = "25.0.0"
+# "cargo:jscpd" = "5.4.1"       # copy-paste detector (kucherenko/jscpd, 6.5k stars)
+
+[settings]
+lockfile = true

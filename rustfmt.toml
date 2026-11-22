@@ -1,0 +1,8 @@
+# rustfmt owns formatting; nothing in clippy touches it.
+#
+# `max_width` is quoted in the rules as `printWidth` was in the TypeScript
+# template. Change it and `agent_rules/02-coding-guidelines.md` together —
+# `tests/drift_guard.rs` fails when they disagree.
+
+edition = "2024"
+max_width = 100

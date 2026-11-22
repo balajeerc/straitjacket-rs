@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The entire gate, not a staged-files subset. The edit-time hook in
+# `.claude/hooks/` is what keeps this from being slow to act on.
+set -euo pipefail
+
+just check

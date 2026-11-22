@@ -1,0 +1,42 @@
+# cargo-deny is the Rust half of the supply-chain gate: bans (sources), licenses
+# and RustSec advisories in one pass. `just check:dependency-rules` runs it;
+# `just check:vulnerabilities` runs the advisory check alone on pre-push.
+#
+# `cargo deny check` is how you confirm a setting is live.
+
+[advisories]
+# Advisories `cargo deny check advisories` should not fail on. Each entry is a
+# reviewed exception — never a raised threshold. The ids here must match the
+# `[[IgnoredVulns]]` entries in osv-scanner.toml; tests/drift_guard.rs holds the
+# two lists to the same set.
+ignore = [
+    # "GHSA-xxxx-xxxx-xxxx",  # why it is waived, and the version that fixes it
+]
+
+[bans]
+# Transitive deps must come from the registry — no git repos, no path deps.
+deny = []
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[licenses]
+# Deny-by-default, with a reviewed permissive allowlist. Grow the allowlist one
+# license at a time, with the reason it was reviewed.
+copyleft = "deny"
+unlicensed = "deny"
+default = "deny"
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Zlib",
+    "ISC",
+    "Unicode-3.0",
+    "Unlicense",
+    "0BSD",
+]

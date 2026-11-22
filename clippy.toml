@@ -1,0 +1,6 @@
+# Lint caps. These are the wall, not the target — the same numbers the rules
+# quote, and `tests/drift_guard.rs` holds the prose and these values together.
+
+cognitive-complexity-threshold = 10
+too-many-arguments-threshold = 5
+too-many-lines-threshold = 500

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Conventional Commits, on commit-msg. Git passes the commit-message file as $1.
+#
+# Mirrors `@commitlint/config-conventional`'s subject rule and keeps the
+# body/footer line-length caps off, as `agent_rules/04-committing.md` asks for
+# bulleted, multi-line messages.
+set -uo pipefail
+
+file="${1:-.git/COMMIT_EDITMSG}"
+[ -f "$file" ] || exit 0
+
+header=$(head -n 1 "$file")
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?!?: .+'
+
+if ! printf '%s\n' "$header" | grep -Eq "$pattern"; then
+  printf '%s\n' \
+    'Commit message must follow Conventional Commits: <type>(<scope>): <subject>' \
+    'Example: feat(env): add LOG_LEVEL validation' >&2
+  exit 1
+fi
+
+exit 0

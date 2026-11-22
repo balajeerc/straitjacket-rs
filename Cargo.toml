@@ -1,0 +1,39 @@
+[package]
+name = "straitjacket"
+version = "0.0.0"
+edition = "2024"
+license = "BSD-2-Clause"
+description = "A Rust template that keeps coding agents from wriggling out of the rules."
+repository = "https://github.com/balajeerc/straitjacket"
+publish = false
+
+[dependencies]
+# Logging: the `tracing` facade plus the subscriber that writes it out.
+# https://github.com/tokio-rs/tracing — ~7k stars
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Every dependency above clears the 2,000-star bar. There are deliberately no
+# dev-dependencies: the repository self-tests in `tests/` are written against
+# `std` so the supply chain has no more surface than it needs.
+
+[lints.rust]
+unsafe_code = "forbid"
+unused = { level = "deny", priority = -1 }
+missing_docs = "warn"
+
+[lints.clippy]
+# `clippy::all` is the curated "you probably wrote this wrong" baseline. The
+# explicit denies below are the Rust spelling of the TypeScript template's
+# "no any / no non-null assertion / no console / no silent failure" bans.
+all = "deny"
+cognitive_complexity = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+too_many_arguments = "deny"
+too_many_lines = "deny"
+unwrap_used = "deny"

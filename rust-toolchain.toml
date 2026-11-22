@@ -1,0 +1,10 @@
+# Pins the exact compiler the project is verified against, plus the components
+# the gate needs. `llvm-tools-preview` is what `cargo llvm-cov` runs.
+#
+# Bump deliberately: check the release date (the 30-day maturity window applies
+# to the compiler too), then `cargo test` and `just check` before committing.
+
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+profile = "minimal"

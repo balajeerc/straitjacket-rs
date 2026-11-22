@@ -1,0 +1,19 @@
+# Advisories osv-scanner should not fail the pre-push hook on.
+#
+# The same reviewed exceptions as `[advisories].ignore` in deny.toml — the two
+# scanners read overlapping advisory data, so an exception granted in one and
+# not the other just moves the failure. tests/drift_guard.rs holds the lists to
+# the same set of ids.
+#
+# Never ignore a `MAL-*` (malicious package) entry. Remove the package.
+#
+# A waiver that waits on a fix to clear the 30-day maturity window carries an
+# `ignoreUntil`: the day the fix becomes installable. Past that date
+# osv-scanner reports it again and tests/drift_guard.rs fails the commit gate,
+# so the bump cannot be forgotten.
+#
+# Example (commented out; the drift guard ignores comment lines):
+# [[IgnoredVulns]]
+# id = "GHSA-????-????-????"
+# ignoreUntil = 2026-01-01
+# reason = "why it is waived, and the version that fixes it"
