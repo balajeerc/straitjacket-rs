@@ -1,8 +1,16 @@
-# straitjacket
+<p align="center">
+  <img src="assets/straitjacket.svg" alt="A canvas straitjacket, sleeves crossed and buckled" width="220">
+</p>
 
-**A Rust template that keeps coding agents from wriggling out of the rules.**
+<h1 align="center">straitjacket</h1>
 
-Rust 2024 · clippy + rustfmt · jscpd · cargo llvm-cov · cargo-mutants · cargo-deny · gitleaks · osv-scanner
+<p align="center">
+  <strong>A Rust template that keeps coding agents from wriggling out of the rules.</strong>
+</p>
+
+<p align="center">
+  Rust 2024 · clippy + rustfmt · jscpd · cargo llvm-cov · cargo-mutants · cargo-deny · gitleaks · osv-scanner
+</p>
 
 ---
 
@@ -117,6 +125,16 @@ Edit `agent_rules/` only. The three rule paths are symlinks to it.
 hand-written pointer at `agent_rules/`. `tests/drift_guard.rs` asserts it still
 names every rule file and no others.
 
+**The edit-time hook is the highest-leverage piece here.** `just check` reports
+mechanical problems only once a task is finished, by which point the fix is a
+diff across many files competing for attention with real findings. Fixing
+formatting and autofixable lint at the moment of the edit keeps the check's
+output about things that need judgement.
+
+The hook calls `rustfmt` and `cargo clippy --fix` directly, never `just`. `just`
+may decide the tree is stale and install before running — from a hook that fires
+on every edit, with nobody watching.
+
 ## Commands
 
 | Command                          | What it does                                                        |
@@ -159,6 +177,23 @@ knowing before trusting a green branch you did not watch go green.
 `just test-mutation` is deliberately **not** in `just check` — a mutation run
 scales with suite size in a way a commit gate cannot absorb. `pre-push` is where
 it runs.
+
+### Verifying the verification
+
+Three of the guards here exist for the failure mode specific to agentic coding:
+output that looks verified without being verified.
+
+- **Mutation testing** answers the question coverage cannot. Coverage says the
+  line ran. `cargo mutants` changes the line and checks whether anything fails.
+  A surviving mutant is a missing assertion.
+- **The tests themselves are linted.** `unwrap`, `expect` and `panic` are errors
+  even in `#[cfg(test)]`, so a test cannot assert nothing by construction.
+- **`tests/drift_guard.rs`** turns the "change these two together" rules into
+  assertions: `src/env.rs` against `sample.env`, `src/` against the
+  walkthrough's module map, the agent-rule mirrors against `agent_rules/`, the
+  rules' numbers table against the configs that hold each one, and the two
+  scanners' ignore lists against each other. Those rules are prose, and prose
+  fails silently.
 
 ## Every opinionated choice in here
 
@@ -304,6 +339,17 @@ Every buckle comes undone on its own:
 - Mutation testing too slow once the suite grows? Drop `just test-mutation` from
   the `pre-push` hook and run it on a schedule instead.
 - Don't want a local secret scan? Delete `scan:secrets` and the gitleaks hook.
+
+## Add when you publish
+
+Nothing here assumes the project ships to a registry (`publish = false` in
+`Cargo.toml`). When it does, `cargo package --list` and
+`cargo publish --dry-run` belong in `just check` — they catch a missing file in
+the tarball that no test can see.
+
+`cargo-semver-checks` is the natural next guard. Its repository sits below this
+template's 2,000-star dependency bar, so it is not adopted by default; ask
+before adding it, as the rules require.
 
 ## License
 
