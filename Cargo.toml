@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2024"
 license = "BSD-2-Clause"
 description = "A Rust template that keeps coding agents from wriggling out of the rules."
-repository = "https://github.com/balajeerc/straitjacket"
+repository = "https://github.com/balajeerc/straitjacket-rs"
 publish = false
 
 [dependencies]
