@@ -24,7 +24,7 @@ test:
     cargo test
 
 test-coverage:
-    cargo llvm-cov --all-features --ignore-filename-regex '^tests/' --fail-under-lines 80 --fail-under-functions 80 --fail-under-regions 80
+    cargo llvm-cov --all-features --ignore-filename-regex '(^tests/|^src/bin/)' --fail-under-lines 80 --fail-under-functions 80 --fail-under-regions 80
 
 check-dependency-rules:
     cargo deny check
@@ -47,6 +47,12 @@ build:
 check-duplication:
     jscpd src --min-lines 10 --threshold 0
 
+check-architecture:
+    cargo run --quiet --bin architecture
+
+report-architecture:
+    cargo run --quiet --bin architecture -- --full
+
 test-mutation:
     cargo mutants --exit-code
 
@@ -61,7 +67,7 @@ scan-secrets:
 
 # --- the whole gate ---------------------------------------------------------
 
-check: typecheck check-format lint check-dependency-rules check-duplication test-coverage
+check: typecheck check-format lint check-dependency-rules check-duplication check-architecture test-coverage
 
 hooks-install:
     ./scripts/install-hooks.sh

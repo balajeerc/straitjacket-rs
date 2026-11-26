@@ -6,6 +6,7 @@
 //! the module map in `agent_rules/03-code-walkthrough.md` current as files
 //! appear and move.
 
+pub mod architecture;
 pub mod env;
 pub mod env_utils;
 pub mod logger;

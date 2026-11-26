@@ -1,0 +1,8 @@
+# cargo-mutants configuration.
+#
+# The architecture CLI is a shell around tested library functions: it reads
+# `src/`, prints the report and maps it to an exit code. A mutant there would
+# ask whether some test boots the binary, which none should have to do. The
+# functions it calls are mutated and tested as usual.
+
+exclude_globs = ["src/bin/*.rs"]

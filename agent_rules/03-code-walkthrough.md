@@ -6,6 +6,21 @@
 src/
 ├── main.rs        # binary shell; delegates to the library
 ├── lib.rs         # public API: greet, run, main
+├── architecture.rs    # facade: re-exports the scoring modules below
+├── architecture/
+│   ├── analysis.rs    # every score and finding, computed once
+│   ├── fan.rs         # fan-in, fan-out, instability
+│   ├── folders.rs     # folder of a module, cross-folder links, folder cycles
+│   ├── gate.rs        # thresholds and the breaches they produce
+│   ├── graph.rs       # the module graph, joined from modules and imports
+│   ├── imports.rs     # the `use` syntax: expansion and resolution
+│   ├── misplaced.rs   # modules pulled harder by another folder
+│   ├── reach.rs       # reachability, shared by the module and folder views
+│   ├── report.rs      # the markdown report
+│   ├── scores.rs      # folder fit and propagation cost
+│   └── thresholds.rs  # the numbers the gate and the report read
+├── bin/
+│   └── architecture.rs    # CLI: sources in, report out, exit code
 ├── env.rs         # parsed, validated process environment
 ├── env_utils.rs   # pure helpers for env
 └── logger.rs      # tracing subscriber setup
@@ -102,6 +117,57 @@ This map is enforced. `tests/drift_guard.rs` fails when a file under `src/` or
 - `-D warnings` in the `just lint` recipe is the `denyWarnings` equivalent: a
   warning is a failure, the severity only changes the wording.
 - `rustfmt` owns formatting (`rustfmt.toml`); clippy enables no formatting rules.
+
+### Architecture scores — `src/architecture/`
+
+- Scores the shape of the import graph, so a haphazard layout fails the gate
+  before anyone has to notice it.
+- The graph is parsed from this crate's own source. There is no Rust
+  dependency-cruiser above the dependency bar (`cargo-modules` and friends sit
+  far below it), so `graph.rs` joins the edges and `imports.rs` reads the `use`
+  syntax.
+  - A `mod child;` declaration is an edge from parent to child: the parent
+    compiles the child.
+  - A `use` path is an edge to the module that owns the named item. Brace
+    groups, globs and aliases are expanded; `crate::`, `super::` and `self::`
+    resolve against the file's own module path.
+  - An external crate, or a path to something the crate does not own, is not an
+    edge.
+  - An import of a parent module is dropped: the `mod` edge already records it,
+    and counting it would turn an inline test module's `use super::*;` into a
+    folder cycle between a module and its own parent.
+  - `src/bin/` is not a module of the library — it is a separate crate root —
+    so the CLI is outside the scored graph, coverage and mutation alike.
+- A module's folder is the directory that directly holds it. Nested folders
+  count as separate folders, because that is the finest split the tree makes.
+- The scores:
+  - **Folder fit** — directed modularity (Newman) of the folder split. 0 is
+    no better than chance; one folder is exactly 0; it can go negative.
+  - **Propagation cost** — MacCormack's density of the transitive closure. Each
+    module counts as reaching itself, so the floor is `1 / modules`.
+  - **Fan-out** — this project's modules a module imports.
+  - **Folder cycles** — folders that import each other, directly or round a
+    loop. No module cycle is needed for one.
+- Evidence, reported but never gated:
+  - every cross-folder import, grouped by folder pair;
+  - the fan-in and fan-out outliers, with Martin's instability;
+  - **misplaced modules** — feature envy at file level. A module with at least
+    two links to one other folder, and more than to its own. Both import
+    directions count.
+- Folder fit and propagation cost are statistics, and swing on one import in a
+  small graph. They are gated only from `min_modules` up. Fan-out and folder
+  cycles are counts, gated at any size.
+- Fractions are compared as whole percentages: the same figure the report
+  prints. A breach never shows a value that looks like it passes.
+- An empty graph is an error. Every score would read a scan that found nothing
+  as a perfectly tidy codebase.
+- `src/bin/architecture.rs` is a shell around tested library functions: reads
+  `src/`, renders the report, maps breaches to an exit code. It is excluded
+  from coverage by `justfile` and from mutation by `.cargo/mutants.toml`.
+- The thresholds live in `src/architecture/thresholds.rs`, as constants. They
+  are starting points — calibrate them once the project has real code — and
+  then ratchets: tighten, never loosen. `tests/drift_guard.rs` holds the rules'
+  numbers table to them.
 
 ### Entry point — `lib.rs` and `main.rs`
 

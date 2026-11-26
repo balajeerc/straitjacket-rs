@@ -185,7 +185,7 @@ struct Probe {
     marker: &'static str,
 }
 
-const PROBES: [Probe; 7] = [
+const PROBES: [Probe; 11] = [
     Probe {
         setting: "cognitive-complexity",
         file: "clippy.toml",
@@ -220,6 +220,26 @@ const PROBES: [Probe; 7] = [
         setting: "duplication.threshold",
         file: "justfile",
         marker: "--threshold",
+    },
+    Probe {
+        setting: "MIN_MODULES",
+        file: "src/architecture/thresholds.rs",
+        marker: "MIN_MODULES: usize =",
+    },
+    Probe {
+        setting: "MIN_FOLDER_FIT",
+        file: "src/architecture/thresholds.rs",
+        marker: "MIN_FOLDER_FIT: i32 =",
+    },
+    Probe {
+        setting: "MAX_PROPAGATION_COST",
+        file: "src/architecture/thresholds.rs",
+        marker: "MAX_PROPAGATION_COST: i32 =",
+    },
+    Probe {
+        setting: "MAX_FAN_OUT",
+        file: "src/architecture/thresholds.rs",
+        marker: "MAX_FAN_OUT: usize =",
     },
 ];
 

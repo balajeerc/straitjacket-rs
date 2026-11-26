@@ -24,7 +24,7 @@
 ## Always run `just check` before marking a task complete
 
 - `just check` runs typecheck, format, lint, dependency rules, duplication
-  detection, and tests-with-coverage.
+  detection, architecture scores, and tests-with-coverage.
 - If it returns errors or warnings, fix them.
 - `just fix` clears the mechanical ones — `cargo clippy --fix` plus `cargo fmt`.
   Run it first, then read what is left.
@@ -43,6 +43,27 @@
   complexity 10, max 5 params. Treat those as the wall, not the target.
 - Do not extract a single-use helper purely to get under a cap. A flat, linear
   function is often the honest shape.
+
+## Architecture scores
+
+- `just check-architecture` scores the import graph and fails on a breach.
+- `just report-architecture` prints the full report: the scores plus the
+  evidence behind them. Read it before restructuring anything.
+- It is the check that catches a haphazard layout:
+  - **folder fit** — how well the folders match the way modules import each
+    other;
+  - **propagation cost** — how far a change can ripple;
+  - **fan-out** — how many modules one module imports;
+  - **folder cycles** — folders that import each other.
+- Fix a breach by moving code, not by moving the threshold. The thresholds in
+  `src/architecture/thresholds.rs` are ratchets: tighten them, never loosen
+  them.
+- The report also lists modules that look misplaced. That list is a prompt,
+  not a verdict. A composition root is flagged and usually belongs where it is.
+- The graph is parsed from this crate's `mod` and `use` statements. There is no
+  dependency-cruiser for Rust above the dependency bar, so the parser is ours.
+- Once a refactor settles a boundary, write it down in the walkthrough. The
+  score says the shape is good; the prose stops the next change undoing it.
 
 ## Formatting
 
@@ -163,6 +184,10 @@ old value.
 | `coverage.thresholds`   | 80    | `justfile`    |
 | `duplication.min-lines` | 10    | `justfile`    |
 | `duplication.threshold` | 0     | `justfile`    |
+| `MIN_MODULES`           | 20    | `src/architecture/thresholds.rs` |
+| `MIN_FOLDER_FIT`        | 30    | `src/architecture/thresholds.rs` |
+| `MAX_PROPAGATION_COST`  | 35    | `src/architecture/thresholds.rs` |
+| `MAX_FAN_OUT`           | 15    | `src/architecture/thresholds.rs` |
 
 Change the config and this table together. Both directions are checked: a row
 with no probe behind it fails just as loudly as a probe with no row.

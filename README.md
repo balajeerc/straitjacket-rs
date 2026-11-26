@@ -24,6 +24,7 @@ they will:
 - lower a coverage threshold to get to green;
 - install a crate that was published yesterday;
 - change the code and leave the docs describing the old version;
+- scatter files across folders, with imports wired every which way;
 - leave a `TODO` that nobody ever comes back to.
 
 straitjacket makes each of those fail loudly, on your machine, before the
@@ -46,6 +47,7 @@ Read the original TypeScript version this was ported from at
 | park a `TODO` forever                       | an undated or expired deferral fails the gate                          |
 | install something fresh or shady           | a 2,000-star dependency bar, 30-day maturity, cargo-deny + osv-scanner |
 | write a 500-line file                       | clippy caps: complexity 10, 5 args, 500 lines                          |
+| scatter code across folders, wired anyhow   | architecture scores over the import graph, gated on every commit       |
 | reach for `println!` or `std::env::var`     | both are lint errors; `tracing` and `env` are the way out              |
 | commit a secret                             | gitleaks scans the whole history on `pre-push`                         |
 
@@ -76,6 +78,8 @@ Then:
 4. Put your real variables in `src/env.rs` and `sample.env`.
 5. Replace `greet`/`run` in `src/lib.rs`.
 
+`just report-architecture` shows where the folders and the imports disagree.
+
 ## What's in the box
 
 ### Dev tooling
@@ -94,6 +98,7 @@ Then:
 | **cargo-deny**    | supply-chain guard: advisory database, banned sources, licences, in `deny.toml`                     |
 | **osv-scanner**   | a second vulnerability scan, plus OSV's malicious-package advisories, on `pre-push`                |
 | **gitleaks**      | secret scan over the whole history, on `pre-push`                                                 |
+| **architecture scores** | `src/architecture/` — folder fit, propagation cost, fan-out and folder cycles over the parsed module graph |
 | **conventional commits** | enforced on `commit-msg` by a local script                                              |
 
 ### Agent setup
@@ -139,7 +144,7 @@ on every edit, with nobody watching.
 
 | Command                          | What it does                                                        |
 | -------------------------------- | ------------------------------------------------------------------- |
-| `just check`                     | the gate — typecheck, format, lint, dep rules, coverage           |
+| `just check`                     | the gate — typecheck, format, lint, dep rules, architecture, coverage |
 | `just fix`                       | `cargo fmt` + `cargo clippy --fix`. Run this before reading errors. |
 | `just typecheck`                 | `cargo check --all-targets`                                         |
 | `just lint`                      | `cargo clippy --all-targets --all-features -- -D warnings`          |
@@ -149,6 +154,8 @@ on every edit, with nobody watching.
 | `just test-mutation`             | `cargo mutants --exit-code` — any survivor fails                    |
 | `just build`                     | `cargo build --release`                                             |
 | `just check-duplication`         | `jscpd src`, threshold 0 — duplicated blocks fail                     |
+| `just check-architecture`        | scores the import graph; fails on a breach                            |
+| `just report-architecture`       | the scores, plus cross-folder imports, fan outliers and misplaced modules |
 | `just check-dependency-rules`    | `cargo deny check` (advisories, bans, licences, sources)            |
 | `just check-vulnerabilities`     | `cargo deny check advisories` on `pre-push`                         |
 | `just scan-osv`                  | `osv-scanner` over `Cargo.lock`                                     |
@@ -194,6 +201,56 @@ output that looks verified without being verified.
   rules' numbers table against the configs that hold each one, and the two
   scanners' ignore lists against each other. Those rules are prose, and prose
   fails silently.
+
+## Architecture scores
+
+Agents write code that works but lands anywhere: a helper in whichever folder
+was open, imports criss-crossing between features, one module that knows
+everything. No lint rule sees that. It only shows up in the shape of the import
+graph.
+
+`just check-architecture` measures that shape and fails the commit gate when it
+degrades. The graph is parsed from this crate's own `mod` and `use` statements —
+Rust has no dependency-cruiser above the dependency bar, so the scanner is ours.
+
+| Score            | What it says                                                    | Gate                      |
+| ---------------- | --------------------------------------------------------------- | ------------------------- |
+| Folder fit       | how well the folders match the way modules import each other    | at least 30%, 20+ modules |
+| Propagation cost | on average, how much of the codebase one change can ripple into | at most 35%, 20+ modules  |
+| Fan-out          | how many of the project's modules one module imports            | at most 15                |
+| Folder cycles    | folders that import each other, directly or round a loop        | none                      |
+
+- **Folder fit** is Newman's modularity of the folder split: the share of
+  imports that stay inside their folder, minus what chance would give. 0 is no
+  better than random; a single flat folder is exactly 0; it can go negative.
+- **Propagation cost** is MacCormack's: the density of the graph's transitive
+  closure.
+- The two percentages are statistics. On a handful of modules one import swings
+  them, so they gate only from 20 modules up. Below that they are still
+  reported.
+- The thresholds live in `src/architecture/thresholds.rs`. They are starting
+  points — calibrate them once the project has real code — and then ratchets:
+  tighten, never loosen.
+
+`just report-architecture` prints the scores plus the evidence an agent needs to
+act on them:
+
+- every cross-folder import, grouped by folder pair;
+- the fan-in and fan-out outliers, with Martin's instability;
+- **possibly misplaced modules** — a module with more links into one other
+  folder than into its own. Feature envy at file level: the "move this" signal.
+  It is a prompt, never gated.
+
+The loop it is built for:
+
+1. The gate fails, or the `code-audit` skill starts from the report.
+2. The agent reads the evidence and decides what to move, merge or split. That
+   judgement is the only subjective step.
+3. Once a boundary settles, the agent writes it down in the walkthrough. The
+   score says the shape is good; the prose keeps it that way.
+
+The CLI under `src/bin/` is a shell around tested library functions. It is
+excluded from coverage and mutation, like any entry point.
 
 ## Every opinionated choice in here
 
@@ -267,6 +324,10 @@ can be reversed — see _Loosening the straps_.
 ### Structure
 
 - **Pure helpers live in `<name>_utils.rs`** beside their consumer.
+- **The shape of the import graph is scored**, not left to review. See
+  [_Architecture scores_](#architecture-scores).
+- **The scorer is part of the library**, so it is tested and mutated like the
+  code it scores.
 - **Dependencies are parameters.** `run(env, name)` takes its environment; only
   `main()` reads process state.
 - **Configuration is parsed once, at boot**, in `src/env.rs`. A bad variable
@@ -338,6 +399,10 @@ Every buckle comes undone on its own:
   comment saying why.
 - Mutation testing too slow once the suite grows? Drop `just test-mutation` from
   the `pre-push` hook and run it on a schedule instead.
+- Don't want architecture scores? Drop `check-architecture` from `just check`,
+  delete `src/architecture.rs`, `src/architecture/`, `src/bin/architecture.rs`
+  and `.cargo/mutants.toml`, and remove their rows from the numbers table in
+  `agent_rules/02-coding-guidelines.md`.
 - Don't want a local secret scan? Delete `scan:secrets` and the gitleaks hook.
 
 ## Add when you publish
